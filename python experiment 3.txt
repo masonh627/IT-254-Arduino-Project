@@ -1,33 +1,36 @@
 import os
 import time
-import sys
-import openai
+import serial
+from openai import OpenAI
 
-OPENAI_API_KEY="your_api_key_here"
+OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
 SERIAL_PORT = "COM3"
 BAUD_RATE = 9600
 
+client= OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-openai.api_key = api_key
 
+if not OPENAI_API_KEY:
+    print("OPENAI_API_KEY not found")
+    sys.exit()
 
 #Method: Get hint from AI
-def get_game_hint(game_state: str) -> str:
+def get_hint(question):
     """
     :param game_state: Description of the current game situation.
     :return: Hint text from AI.
     """
     try:
-        response = openai.ChatCompletion.create(
+        response = client.chat.completions.create(
             model="gpt-4o-mini",  
             messages=[
-                {"role": "system", "content": "You are a helpful hint bot for a game. Give short, useful hints without spoilers."},
-                {"role": "user", "content": f"Game situation: {game_state}"}
+                {"role": "system", "content": "You are a helpful hint bot for a game. Give short, useful hint without revealing the answer."},
+                {"role": "user", "content": f"Question: {question}"}
             ],
             max_tokens=10,  # Limit hint length
             temperature=0.7  # Slight creativity
         )
-        return response.choices[0].message["content"].strip()
+        return response.choices[0].message.content.strip()
     except Exception as e:
         return f"Error getting hint: {e}"
     
@@ -45,16 +48,23 @@ def send_to_arduino(message):
 
 
 # MAIN PROGRAM
-if __name__ == "__main__":
-    print("=== Game Hint Bot ===")
-    while True:
-        game_state = input("\nDescribe your game situation (or 'quit' to exit): ").strip()
-        if game_state.lower() == "quit":
-            print("Goodbye!")
-            break
-        if not game_state:
-            print("Please describe the game situation.")
-            continue
+def main():
+    try:
+        aruino = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=2)
+        time.sleep(2)
 
-        hint = get_game_hint(game_state)
-        print(f"Hint: {hint}")
+        print("Waiting for question...")
+
+        while True:
+            if arduino.in_waiting:
+                question = arduino.readline().decode().strip()
+                hint = get_hint(question)
+                print("Hint:", hint)
+                arduino.write((hint + "\n").endoce())
+
+    except Exception as e:
+        print("Error:", e)
+
+if __name__ == "__main__":
+    main()
+
