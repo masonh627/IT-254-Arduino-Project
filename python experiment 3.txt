@@ -1,6 +1,6 @@
-import os
-import time
-import serial
+import os 
+import time 
+import serial 
 from openai import OpenAI
 
 OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
@@ -50,17 +50,31 @@ def send_to_arduino(message):
 # MAIN PROGRAM
 def main():
     try:
-        aruino = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=2)
+        arduino = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=2)
         time.sleep(2)
 
         print("Waiting for question...")
 
+
+
+        current_question = ""
+        
         while True:
             if arduino.in_waiting:
-                question = arduino.readline().decode().strip()
-                hint = get_hint(question)
-                print("Hint:", hint)
-                arduino.write((hint + "\n").endoce())
+                message = arduino.readline().decode().strip()
+                print("Received:" message)
+
+                if message.startswith("Question:"):
+
+                elif message == "HINT_REQUEST":
+                    if current_question:
+                        hint = get_hint(current_question)
+                        print("Hint:", hint)
+                        arduino.write((hint + "\n").encode())
+                        print("Sent Hint:", hint)
+                    else:
+                        print("No Question.")
+
 
     except Exception as e:
         print("Error:", e)
