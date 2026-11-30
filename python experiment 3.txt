@@ -1,19 +1,15 @@
-import os 
-import time 
-import serial 
+import os
+import time
+import serial
 from openai import OpenAI
 
 OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
 SERIAL_PORT = "COM3"
 BAUD_RATE = 9600
-
 client= OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
-
 if not OPENAI_API_KEY:
     print("OPENAI_API_KEY not found")
     sys.exit()
-
 #Method: Get hint from AI
 def get_hint(question):
     """
@@ -46,26 +42,22 @@ def send_to_arduino(message):
     except Exception as e:
         print(f"Unexpected error: {e}")
 
-
 # MAIN PROGRAM
 def main():
     try:
         arduino = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=2)
         time.sleep(2)
-
         print("Waiting for question...")
-
-
-
         current_question = ""
         
         while True:
             if arduino.in_waiting:
                 message = arduino.readline().decode().strip()
-                print("Received:" message)
+                print("Received:", message)
 
                 if message.startswith("Question:"):
-
+                    current_question = message[len("QUESTION:"):]
+                    print("Current Question:", current_question)
                 elif message == "HINT_REQUEST":
                     if current_question:
                         hint = get_hint(current_question)
@@ -81,4 +73,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
