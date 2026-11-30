@@ -3,10 +3,26 @@
 #include <Keypad.h>
 
 long num;
-
-
+String question;
+String answer;
+int currentLevel = 1;
+int score = 0;
+int numAttempts = 0;
+const int hint_button = 47;
+const int maxHints = 10;
+int hintsUsed = 0;
 const int rs = 12, en = 11, d4 = 5, d5 = 4, d6 = 3, d7 = 2;
 LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+
+String level1_q[] = {"1011 to decimal", "good luck->yggv dmuc shift num:", "96 in binary", "9AB to decimal", "105 in hexadecimal", "name->lykc shift num:", "threat?A:Scary/B:Potential harm", "DNS port gate num:", "What is a high digital input?", "How many bytes is a word?"};
+String level1_a[] = {"9", "18", "01100000", "2475", "69", "24", "B", "53", "5", "4"};
+
+
+String level2_q[] = {"When was the 1st virus made?", "1001 0111 2s complementary", "How many keys in asymmetric?", "What is the common AES length?", "Least days to detect a breach?", "COPPA applies to kids < old", "_% has dealt with identity theft", "Most common password?"};
+String level2_a[] = {"1971", "01101001", "0010011011110011", "26", "2", "128", "200", "13", "7", "123456"};
+
+String level3_q[] = {"Network layer is the _ layer", "x86 CPU is _ bit architecture", "Ethernet cable limit is _ meters", "How many lanes in HDMI 2.2?", "Instr. pipeling execute num:", "If TCP Seq=50 and data=487. Ack?", "Num of possible 8 num password?", "Num ip pack: 900bytes w/110limit", "3^x = 13 mod 17. x?"};
+String level3_a[] = {"3", "32", "30", "100", "4", "3", "537", "100000000", "9", "4"};
 
 const byte ROWS = 4; 
 const byte COLS = 4;
@@ -18,17 +34,79 @@ char hexaKeys[ROWS][COLS] = {
 {'*', '0', '#', 'D'}
 };
 
-byte rowPins[ROWS] = {9, 8, 7, 6};
-byte colPins[COLS] = {5, 4, 3, 2};
+byte rowPins[ROWS] = {34, 33, 32, 31};
+byte colPins[COLS] = {30, 29, 28, 27};
 
 Keypad customKeypad = Keypad(makeKeymap(hexaKeys), rowPins, colPins, ROWS, COLS);
 
 // Setup 
-const int LEDPINS[3] = {2,3,4};
-const int BUZZERPIN = 5;
-const int PLUSHEALTHPIN = 6;
-const int MINUSHEALTHPIN =  7;
+const int LEDPINS[3] = {51,52,53};
+const int BUZZERPIN = 49;
 int playerHealth = 3;
+
+// Boolean Method to compare level answer to user answer.
+bool checkAnswer(String userAnswer) {
+  String correctAnswer = answer;
+  userAnswer.trim();
+  userAnswer.toUpperCase();
+  correctAnswer.trim();
+  correctAnswer.toUpperCase();
+
+  if (userAnswer == correctAnswer){
+    increaseHealth();
+  } else {
+    decreaseHealth();
+  }
+
+  return (userAnswer == correctAnswer);
+}
+
+// Boolean Method to move your current level based on score + conditions for winning or losing.
+bool gameStatus(){
+  bool contGame = true;
+  if(score < 3){
+    currentLevel = 1;
+  } else if(score >= 3 && score < 6){
+    currentLevel = 2;
+  } else{
+    currentLevel = 3;
+  }
+
+  if(score >= 9){
+    Serial.println("You Win!");
+    contGame = false;
+  }else if(currentLevel == 1 && (numAttempts >= 3 && score < 2)){
+    Serial.println("Game Over.");
+    contGame = false;
+  } else if(currentLevel == 2 && (numAttempts >= 6 && score < 6)){
+    Serial.println("Game Over.");
+    contGame = false;
+  } else if(currentLevel == 3 && (numAttempts >= 9 && score < 9)){
+    Serial.println("Game Over.");
+    contGame = false;
+  } else {
+    contGame = true;
+  }
+
+  return contGame;
+}
+
+// Method to choose question based on current level
+void pickQuestion(){
+  if(currentLevel == 1){
+      num = random(10);
+      question = level1_q[num];
+      answer = level1_a[num];
+  } else if(currentLevel == 2){
+      num = random(10);
+      question = level2_q[num];
+      answer = level2_a[num];
+  } else{
+      num = random(10);
+      question = level3_q[num];
+      answer = level3_a[num];
+  }
+}
 
 // Plays a static noise on the buzzer
 void playBuzzer(int time, int freq){
@@ -82,102 +160,95 @@ void printWrapped(String text) {
     }
 }
 
- String level1_q[] = {"1011 to decimal", "good luck->yggv dmuc shift num:", "96 in binary", "9AB to decimal", "105 in hexadecimal", "name->lykc shift num:", "threat?A:Scary/B:Potential harm", "DNS port gate num:", "What is a high digital input?", "How many bytes is a word?"};
-  String level1_a[] = {"9", "18", "0110 0000", "2475", "69", "24", "B", "53", "5", "4"};
-
-
-  String level2_q[] = {"When was the 1st virus made?", "1001 0111 2s complementary", "How many keys in asymmetric?", "What is the common AES length?", "Least days to detect a breach?", "COPPA applies to kids < old", "_% has dealt with identity theft", "Most common password?"};
-  String level2_a[] = {"1971", "0110 1001", "0010 0110 1111 0011", "26", "2", "128", "200", "13", "7", "123456"};
-
-  String level3_q[] = {"Network layer is the _ layer", "x86 CPU is _ bit architecture", "Ethernet cable limit is _ meters", "How many lanes in HDMI 2.2?", "Instr. pipeling execute num:", "If TCP Seq=50 and data=487. Ack?", "Num of possible 8 num password?", "Num ip pack: 900bytes w/110limit", "3^x = 13 mod 17. x?"};
-  String level3_a[] = {"3", "32", "30", "100", "4", "3", "537", "100000000", "9", "4"};
 
 void setup() {
   // put your setup code here, to run once:
   updateLEDS();
 
   pinMode(BUZZERPIN, OUTPUT);
+  pinMode(hint_button, INPUT_PULLUP);
 
   Serial.begin(9600);
   randomSeed(analogRead(0));
   lcd.begin(16, 2);
+  delay(500);
 
  
   lcd.setCursor(3, 0);
   lcd.print("Welcome to") ;
   lcd.setCursor(4, 2);
   lcd.print("the game!");
-  delay(3000);
+  delay(1000);
   lcd.clear();
 
   lcd.setCursor(4,0);
   lcd.print("Round 1");
   lcd.setCursor(2,2);
   lcd.print("Question 1:");
-  delay(3000);
-  lcd.clear();
   delay(1000);
-
-  num = random(10);
-  
-  printWrapped(level1_q[num]);
-  delay(150);
-
-  String answer = Serial.readString();
-
- /* 
-  if (answer == level1_q[num]){
-    lcd.clear();
-    lcd.setCursor(3);
-    lcd.print("Correct!");
-    lcd.setCursor(0, 2);
-    lcd.print("Round 2:");
-    delay(3000);
-    num = random(10);
-    printWrapped(level2_q[num]);
-  } else {
-    lcd.clear();
-    lcd.print("incorrect!");
-    delay(1000);
-    lcd.clear();
-    printWrapped(level1_q[num]);
-  }
-
-  */
-
 }
 
 String keypadAnswer;
 
 void loop() {
-  char customKey = customKeypad.getKey(); 
-// if statement to print out which button is pressed
-  if (customKey) {
-    keypadAnswer = String(customKey);
-    Serial.println(customKey);
+  // Connection to python for ai hint bot (made limit 10 hints):
+  // Printing Questions to LCD
+  lcd.clear();
+  delay(1000);
+  pickQuestion();
+  printWrapped(question);
+  Serial.println("Question:" + question);
+
+  for(int i = 0; i < answer.length(); i++){
+    char customKey = customKeypad.getKey();
+
+    if (customKey) {
+      keypadAnswer += String(customKey);
+    } else if (customKey == NULL){
+      i--;
+      continue;
+    }
   }
+
+  Serial.println(keypadAnswer);
+
+  numAttempts++;
+  bool point = checkAnswer(keypadAnswer);
+
 
   // Connection to python for ai hint bot (made limit 10 hints):
-  if (Serial.available() > 0) {
-      String hint = Serial.readStringUntil('\n'); // Read until newline
-      Serial.println("Received hint: " + hint);   // Echo back to serial monitor
-      // You can add code here to display hint on LCD, LED matrix, etc.
+  if(digitalRead(hint_button) == HIGH && hintsUsed < maxHints) {
+
+    Serial.println("HINT_REQUEST");
+
+    while(!Serial.available()) {
+    } 
+
+    String hint = Serial.readStringUntil('\n');
+
+    Serial.print("Hint: ");
+    Serial.println(hint);
+
+    hintsUsed++;
+
+    delay(250);
   }
 
-  if (keypadAnswer ==  level1_a[num]){
-    lcd.print("Correct!");
-    //Serial.println("Correct!");
-    lcd.setCursor(0, 2);
-    lcd.print("Round 2:");
-    delay(3000);
-    num = random(10);
-    printWrapped(level2_q[num]);
+  if(point){
+    score ++;
   } else {
-    lcd.clear();
-    lcd.print("incorrect!");
-    //Serial.println("Wrong!");
-    delay(1000);
-    lcd.clear();
-    printWrapped(level1_q[num]);
+    pickQuestion();
+    printWrapped(question);
+    Serial.println(question);
+  }
 
-}}
+  keypadAnswer = "";
+
+  if(!gameStatus()){
+    while(true){
+    }
+  } else{
+    Serial.print("Score:");
+    Serial.println(score);
+  }
+}
